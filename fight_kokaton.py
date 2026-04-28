@@ -62,18 +62,12 @@ class Bird:
         screen.blit(self.img, self.rct)
 
 
-# -------------------------------
-# Beam クラス（完成版）
-# -------------------------------
 class Beam:
     def __init__(self, bird: "Bird"):
         self.img = pg.image.load("fig/beam.png")
         self.rct = self.img.get_rect()
-
-        # こうかとんの右側に配置
         self.rct.centery = bird.rct.centery
         self.rct.left = bird.rct.right
-
         self.vx, self.vy = +5, 0
 
     def update(self, screen: pg.Surface):
@@ -120,22 +114,24 @@ def main():
 
         screen.blit(bg_img, [0, 0])
 
-        # こうかとんと爆弾の衝突
+        # -------------------------
+        # ★ゲームオーバー判定
+        # -------------------------
         if bomb is not None and bird.rct.colliderect(bomb.rct):
             bird.change_img(8, screen)
+
+            # ★Game Over 表示
+            fonto = pg.font.Font(None, 80)
+            txt = fonto.render("Game Over", True, (255, 0, 0))
+            screen.blit(txt, [WIDTH//2 - 150, HEIGHT//2])
+
             pg.display.update()
-            time.sleep(1)
+            time.sleep(2)
             return
 
         # ビームと爆弾の衝突
         if bomb is not None and beam is not None:
             if beam.rct.colliderect(bomb.rct):
-
-                # ★こうかとん喜びエフェクト（happy ブランチの追加）
-                bird.change_img(6, screen)
-                pg.display.update()
-                time.sleep(0.3)
-
                 bomb = None
                 beam = None
 
