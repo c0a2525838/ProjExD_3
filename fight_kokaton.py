@@ -95,6 +95,26 @@ class Bomb:
         screen.blit(self.img, self.rct)
 
 
+class Explosion:
+    def __init__(self, center):
+        img0 = pg.image.load("fig/explosion.gif")
+        img1 = pg.transform.flip(img0, True, True)
+
+        self.imgs = [img0, img1]
+        self.rct = img0.get_rect()
+        self.rct.center = center
+
+        self.life = 20
+        self.frame = 0
+
+    def update(self, screen):
+        if self.life <= 0:
+            return
+        self.frame = (self.frame + 1) % 2
+        screen.blit(self.imgs[self.frame], self.rct)
+        self.life -= 1
+
+
 class Score:
     def __init__(self):
         self.fonto = pg.font.SysFont(None, 30)
@@ -115,11 +135,12 @@ class Score:
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
-    bg_img = pg.image.load("fig/pg_bg.jpg")  # ★背景が消えないように毎フレーム描画
+    bg_img = pg.image.load("fig/pg_bg.jpg")
 
     bird = Bird((300, 200))
     bombs = [Bomb() for _ in range(NUM_OF_BOMBS)]
-    beam_list = []  # 複数ビーム
+    beam_list = []
+    explosions = []
     score = Score()
 
     clock = pg.time.Clock()
@@ -131,11 +152,12 @@ def main():
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 beam_list.append(Beam(bird))
 
-        # 背景を毎フレーム描画
         screen.blit(bg_img, (0, 0))
 
         # ゲームオーバー判定
         for bomb in bombs:
+            if bomb is None:
+                continue
             if bird.rct.colliderect(bomb.rct):
                 bird.change_img(8, screen)
                 fonto = pg.font.Font(None, 80)
@@ -145,14 +167,22 @@ def main():
                 time.sleep(2)
                 return
 
-        # まず None を除去
+        # None 除去
         bombs = [b for b in bombs if b is not None]
         beam_list = [b for b in beam_list if b is not None]
 
         # ビーム vs 爆弾
         for bi, beam in enumerate(beam_list):
+            if beam is None:
+                continue
             for i, bomb in enumerate(bombs):
+                if bomb is None:
+                    continue
+
                 if beam.rct.colliderect(bomb.rct):
+
+                    # 爆発エフェクト
+                    explosions.append(Explosion(bomb.rct.center))
 
                     # 喜びエフェクト
                     bird.change_img(6, screen)
@@ -167,12 +197,15 @@ def main():
                     beam_list[bi] = None
                     break
 
-        # None を除去（2回目）
+        # None 除去
         bombs = [b for b in bombs if b is not None]
         beam_list = [b for b in beam_list if b is not None]
 
         # 画面外ビーム削除
         beam_list = [b for b in beam_list if b.rct.left < WIDTH]
+
+        # 爆発の寿命管理
+        explosions = [ex for ex in explosions if ex.life > 0]
 
         # 更新
         key_lst = pg.key.get_pressed()
@@ -183,6 +216,9 @@ def main():
 
         for bomb in bombs:
             bomb.update(screen)
+
+        for ex in explosions:
+            ex.update(screen)
 
         score.update(screen)
 
