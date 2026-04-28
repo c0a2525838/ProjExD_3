@@ -71,19 +71,19 @@ class Bird:
 
 class Beam:
     def __init__(self, bird):
-        # ★ Bird の向きベクトルを取得
+        #  Bird の向きベクトルを取得
         self.vx, self.vy = bird.dire
 
-        # ★ 角度計算（pygame座標系に合わせて -vy）
+        #  角度計算（pygame座標系に合わせて -vy）
         theta = math.atan2(-self.vy, self.vx)
         deg = math.degrees(theta)
 
-        # ★ ビーム画像を回転
+        #  ビーム画像を回転
         img0 = pg.image.load("fig/beam.png")
         self.img = pg.transform.rotozoom(img0, deg, 1.0)
         self.rct = self.img.get_rect()
 
-        # ★ 発射位置（向きに応じて調整）
+        #  発射位置（向きに応じて調整）
         bx = bird.rct.centerx + bird.rct.width * (self.vx / 5)
         by = bird.rct.centery + bird.rct.height * (self.vy / 5)
         self.rct.center = (bx, by)
