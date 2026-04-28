@@ -4,9 +4,10 @@ import sys
 import time
 import pygame as pg
 
-
 WIDTH = 1100
 HEIGHT = 650
+NUM_OF_BOMBS = 5  # 複数爆弾の数
+
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -45,6 +46,7 @@ class Bird:
         self.rct.center = xy
 
     def change_img(self, num: int, screen: pg.Surface):
+        """こうかとんの画像を差し替えて描画"""
         self.img = pg.transform.rotozoom(pg.image.load(f"fig/{num}.png"), 0, 0.9)
         screen.blit(self.img, self.rct)
 
@@ -100,7 +102,9 @@ def main():
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
-    bomb = Bomb((255, 0, 0), 10)
+
+    bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
+
     beam = None
     clock = pg.time.Clock()
     tmr = 0
@@ -117,23 +121,37 @@ def main():
         # -------------------------
         # ★ゲームオーバー判定
         # -------------------------
-        if bomb is not None and bird.rct.colliderect(bomb.rct):
-            bird.change_img(8, screen)
+        for bomb in bombs:
+            if bird.rct.colliderect(bomb.rct):
+                bird.change_img(8, screen)
 
-            # ★Game Over 表示
-            fonto = pg.font.Font(None, 80)
-            txt = fonto.render("Game Over", True, (255, 0, 0))
-            screen.blit(txt, [WIDTH//2 - 150, HEIGHT//2])
+                fonto = pg.font.Font(None, 80)
+                txt = fonto.render("Game Over", True, (255, 0, 0))
+                screen.blit(txt, [WIDTH//2 - 150, HEIGHT//2])
 
-            pg.display.update()
-            time.sleep(2)
-            return
+                pg.display.update()
+                time.sleep(2)
+                return
 
-        # ビームと爆弾の衝突
-        if bomb is not None and beam is not None:
-            if beam.rct.colliderect(bomb.rct):
-                bomb = None
-                beam = None
+        # -------------------------
+        # ★ビーム vs 複数爆弾（喜びエフェクト付き）
+        # -------------------------
+        if beam is not None:
+            for i, bomb in enumerate(bombs):
+                if beam.rct.colliderect(bomb.rct):
+
+                    # こうかとん喜びエフェクト（change_img を利用）
+                    bird.change_img(6, screen)  # 喜び画像
+                    pg.display.update()
+                    time.sleep(0.3)
+                    bird.change_img(3, screen)  # 通常画像に戻す
+
+                    bombs[i] = None
+                    beam = None
+                    break
+
+        # None を除去して爆弾リストを更新
+        bombs = [b for b in bombs if b is not None]
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
@@ -141,7 +159,7 @@ def main():
         if beam is not None:
             beam.update(screen)
 
-        if bomb is not None:
+        for bomb in bombs:
             bomb.update(screen)
 
         pg.display.update()
