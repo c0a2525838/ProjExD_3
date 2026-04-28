@@ -221,7 +221,7 @@ def main():
         # 画面外ビーム削除
         beam_list = [b for b in beam_list if b.rct.left < WIDTH and b.rct.right > 0]
 
-        # 爆発の寿命管理
+        # 爆発の管理
         explosions = [ex for ex in explosions if ex.life > 0]
 
         # 更新
