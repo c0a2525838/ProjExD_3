@@ -2,6 +2,7 @@ import os
 import random
 import sys
 import time
+import math
 import pygame as pg
 
 WIDTH = 1100
@@ -44,6 +45,7 @@ class Bird:
         self.img = Bird.imgs[(+5, 0)]
         self.rct = self.img.get_rect()
         self.rct.center = xy
+        self.dire = (+5, 0)  # ★ 追加：向き
 
     def change_img(self, num, screen):
         self.img = pg.transform.rotozoom(pg.image.load(f"fig/{num}.png"), 0, 0.9)
@@ -55,24 +57,39 @@ class Bird:
             if key_lst[k]:
                 sum_mv[0] += mv[0]
                 sum_mv[1] += mv[1]
+
         self.rct.move_ip(sum_mv)
         if check_bound(self.rct) != (True, True):
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
+
         if sum_mv != [0, 0]:
-            self.img = Bird.imgs[tuple(sum_mv)]
+            self.dire = tuple(sum_mv)  # ★ 向きを更新
+            self.img = Bird.imgs[self.dire]
+
         screen.blit(self.img, self.rct)
 
 
 class Beam:
     def __init__(self, bird):
-        self.img = pg.image.load("fig/beam.png")
+        # ★ Bird の向きベクトルを取得
+        self.vx, self.vy = bird.dire
+
+        # ★ 角度計算（pygame座標系に合わせて -vy）
+        theta = math.atan2(-self.vy, self.vx)
+        deg = math.degrees(theta)
+
+        # ★ ビーム画像を回転
+        img0 = pg.image.load("fig/beam.png")
+        self.img = pg.transform.rotozoom(img0, deg, 1.0)
         self.rct = self.img.get_rect()
-        self.rct.centery = bird.rct.centery
-        self.rct.left = bird.rct.right
-        self.vx = 5
+
+        # ★ 発射位置（向きに応じて調整）
+        bx = bird.rct.centerx + bird.rct.width * (self.vx / 5)
+        by = bird.rct.centery + bird.rct.height * (self.vy / 5)
+        self.rct.center = (bx, by)
 
     def update(self, screen):
-        self.rct.move_ip(self.vx, 0)
+        self.rct.move_ip(self.vx, self.vy)
         screen.blit(self.img, self.rct)
 
 
@@ -202,7 +219,7 @@ def main():
         beam_list = [b for b in beam_list if b is not None]
 
         # 画面外ビーム削除
-        beam_list = [b for b in beam_list if b.rct.left < WIDTH]
+        beam_list = [b for b in beam_list if b.rct.left < WIDTH and b.rct.right > 0]
 
         # 爆発の寿命管理
         explosions = [ex for ex in explosions if ex.life > 0]
