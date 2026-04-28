@@ -120,27 +120,31 @@ def main():
 
         screen.blit(bg_img, [0, 0])
 
-        # こうかとんと爆弾の衝突（bomb が None でない時だけ）
+        # こうかとんと爆弾の衝突
         if bomb is not None and bird.rct.colliderect(bomb.rct):
             bird.change_img(8, screen)
             pg.display.update()
             time.sleep(1)
             return
 
-        # ビームと爆弾の衝突（両方 None でない時だけ）
+        # ビームと爆弾の衝突
         if bomb is not None and beam is not None:
             if beam.rct.colliderect(bomb.rct):
+
+                # ★こうかとん喜びエフェクト（happy ブランチの追加）
+                bird.change_img(6, screen)
+                pg.display.update()
+                time.sleep(0.3)
+
                 bomb = None
                 beam = None
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
 
-        # ビームの update
         if beam is not None:
             beam.update(screen)
 
-        # 爆弾の update
         if bomb is not None:
             bomb.update(screen)
 
