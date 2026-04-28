@@ -66,9 +66,6 @@ class Bird:
 # Beam クラス（完成版）
 # -------------------------------
 class Beam:
-    """
-    こうかとんが放つビームに関するクラス
-    """
     def __init__(self, bird: "Bird"):
         self.img = pg.image.load("fig/beam.png")
         self.rct = self.img.get_rect()
@@ -77,7 +74,6 @@ class Beam:
         self.rct.centery = bird.rct.centery
         self.rct.left = bird.rct.right
 
-        # 速度
         self.vx, self.vy = +5, 0
 
     def update(self, screen: pg.Surface):
@@ -124,19 +120,30 @@ def main():
 
         screen.blit(bg_img, [0, 0])
 
-        if bird.rct.colliderect(bomb.rct):
+        # こうかとんと爆弾の衝突（bomb が None でない時だけ）
+        if bomb is not None and bird.rct.colliderect(bomb.rct):
             bird.change_img(8, screen)
             pg.display.update()
             time.sleep(1)
             return
 
+        # ビームと爆弾の衝突（両方 None でない時だけ）
+        if bomb is not None and beam is not None:
+            if beam.rct.colliderect(bomb.rct):
+                bomb = None
+                beam = None
+
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
 
+        # ビームの update
         if beam is not None:
             beam.update(screen)
 
-        bomb.update(screen)
+        # 爆弾の update
+        if bomb is not None:
+            bomb.update(screen)
+
         pg.display.update()
         tmr += 1
         clock.tick(50)
