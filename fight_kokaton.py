@@ -97,6 +97,26 @@ class Bomb:
         screen.blit(self.img, self.rct)
 
 
+# -------------------------
+#  Score クラス
+# -------------------------
+class Score:
+    def __init__(self):
+        self.fonto = pg.font.SysFont(None, 30)
+        self.color = (0, 0, 255)  # 青
+        self.score = 0
+        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
+        self.rct = self.img.get_rect()
+        self.rct.center = (100, HEIGHT - 50)
+
+    def add(self, amount=1):
+        self.score += amount
+
+    def update(self, screen: pg.Surface):
+        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
+        screen.blit(self.img, self.rct)
+
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -104,8 +124,9 @@ def main():
     bird = Bird((300, 200))
 
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
-
     beam = None
+    score = Score()  # ★スコア追加
+
     clock = pg.time.Clock()
     tmr = 0
 
@@ -119,33 +140,36 @@ def main():
         screen.blit(bg_img, [0, 0])
 
         # -------------------------
-        # ★ゲームオーバー判定
+        # ゲームオーバー判定
         # -------------------------
         for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
                 bird.change_img(8, screen)
-
                 fonto = pg.font.Font(None, 80)
                 txt = fonto.render("Game Over", True, (255, 0, 0))
                 screen.blit(txt, [WIDTH//2 - 150, HEIGHT//2])
-
                 pg.display.update()
                 time.sleep(2)
                 return
 
         # -------------------------
-        # ★ビーム vs 複数爆弾（喜びエフェクト付き）
+        # ビーム vs 爆弾（喜びエフェクト + スコア加算）
         # -------------------------
         if beam is not None:
             for i, bomb in enumerate(bombs):
                 if beam.rct.colliderect(bomb.rct):
 
-                    # こうかとん喜びエフェクト（change_img を利用）
-                    bird.change_img(6, screen)  # 喜び画像
+                    # こうかとん喜びエフェクト（爆弾を消す前に実行）
+                    bird.change_img(6, screen)
+                    bomb.update(screen)  # ← 爆弾を再描画して消えないようにする
                     pg.display.update()
-                    time.sleep(0.3)
-                    bird.change_img(3, screen)  # 通常画像に戻す
+                    time.sleep(0.2)
+                    bird.change_img(3, screen)
 
+                    # スコア加算
+                    score.add(1)
+
+                    # エフェクト後に爆弾を消す
                     bombs[i] = None
                     beam = None
                     break
@@ -161,6 +185,8 @@ def main():
 
         for bomb in bombs:
             bomb.update(screen)
+
+        score.update(screen)  # ★スコア描画
 
         pg.display.update()
         tmr += 1
